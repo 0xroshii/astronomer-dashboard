@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Astronomer Study — Public Trade Audit &amp; Lightweight Charts Dashboard</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230e1310'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-size='20' fill='%23d5f58b'%3E%E2%9C%B3%3C/text%3E%3C/svg%3E">
+  <meta name="description" content="Interactive empirical audit of @astronomer_zero's public X/Twitter trade posts (May 2021 through December 16, 2026) scored against OKX and Hyperliquid candles.">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header class="topbar" id="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#overview" data-nav="overview">
+        <span class="brand-mark" aria-hidden="true">✳</span>
+        <span>Astronomer Study</span>
+      </a>
+
+      <nav class="tabs" role="tablist" aria-label="Dashboard sections">
+        <button role="tab" aria-selected="true" data-tab="overview" class="tab active">Overview &amp; Chart</button>
+        <button role="tab" aria-selected="false" data-tab="trades" class="tab">Trade Explorer</button>
+        <button role="tab" aria-selected="false" data-tab="setups" class="tab">Setup Scorecard</button>
+        <button role="tab" aria-selected="false" data-tab="tests" class="tab">Sweep &amp; Liquidity</button>
+      </nav>
+
+      <div class="mode-switch" role="group" aria-label="Simulation entry mode">
+        <button type="button" data-mode="follower" class="active">Follower entry</button>
+        <button type="button" data-mode="stated">Stated entry</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="intro-row">
+      <div>
+        <h1 id="page-title">Copying public posts vs. trading the level</h1>
+        <p class="subtitle" id="page-subtitle">Empirical audit of @astronomer_zero's public X posts (May 2021 – Dec 16, 2026). Primary metrics deduplicate repeated campaign recaps and use zero-lookahead completed candle closes.</p>
+      </div>
+      <div class="meta-links">
+        <a href="https://github.com/0xroshii/astronomer-study" target="_blank" rel="noopener noreferrer">Full written study ↗</a>
+      </div>
+    </section>
+
+    <section class="kpi-strip" id="kpi-strip" aria-label="Headline performance metrics"></section>
+
+    <!-- TAB 1: OVERVIEW & INTERACTIVE LIGHTWEIGHT CHART -->
+    <section id="panel-overview" class="tab-panel">
+      <div class="chart-workbench">
+        <div class="chart-stage">
+          <div class="stage-bar">
+            <div class="segmented" id="series-switch" role="group" aria-label="Chart symbol and timeframe">
+              <button type="button" data-series="btc-4h" class="active">BTC 4H (2024–26)</button>
+              <button type="button" data-series="btc-1d">BTC 1D (2021–26)</button>
+              <button type="button" data-series="eth-1d">ETH 1D (2021–26)</button>
+            </div>
+            <div class="stage-controls">
+              <label class="inline-select">
+                <span>Markers</span>
+                <select id="marker-filter">
+                  <option value="primary">Unique campaigns</option>
+                  <option value="with_stop">With usable stop</option>
+                  <option value="dec2026">Dec 4–16, 2026</option>
+                  <option value="long">Longs only</option>
+                  <option value="short">Shorts only</option>
+                  <option value="all">All records (incl. recaps)</option>
+                </select>
+              </label>
+              <button type="button" class="ghost-btn" id="reset-zoom">Reset view</button>
+            </div>
+          </div>
+          <div id="tv-chart" class="tv-chart" aria-label="Interactive candlestick chart with public trade markers"></div>
+          <div class="chart-legend" id="chart-legend">
+            <span><i class="swatch swatch-long"></i>Long call</span>
+            <span><i class="swatch swatch-short"></i>Short call</span>
+            <span><i class="swatch swatch-stated"></i>Stated entry</span>
+            <span><i class="swatch swatch-follower"></i>Prior-close post price</span>
+            <span><i class="swatch swatch-stop"></i>Stop loss</span>
+            <span><i class="swatch swatch-tp"></i>Target (TP)</span>
+          </div>
+        </div>
+
+        <aside class="inspector" id="inspector" aria-live="polite">
+          <div class="inspector-head">
+            <h2>Trade Inspector</h2>
+            <p class="muted">Click any marker or Trade Explorer row to plot its active-mode entry, prior-close post price, stop, and targets.</p>
+          </div>
+          <div id="inspector-body"></div>
+          <div class="quick-picks">
+            <h3>Notable calls to inspect</h3>
+            <div id="quick-pick-list" class="pick-list"></div>
+          </div>
+        </aside>
+      </div>
+
+      <div class="analytics-grid">
+        <section class="surface">
+          <div class="surface-head">
+            <h2>BTC entry-to-post lag distribution</h2>
+            <p class="muted" id="lag-summary"></p>
+          </div>
+          <div id="lag-chart" class="svg-host"></div>
+        </section>
+
+        <section class="surface">
+          <div class="surface-head">
+            <h2>Planned TP1 R:R &amp; yearly follower return</h2>
+            <p class="muted">Deduplicated unique campaigns using last completed 15m candle close before publication (zero lookahead).</p>
+          </div>
+          <div id="rr-year-chart" class="svg-host"></div>
+        </section>
+      </div>
+
+      <section class="surface dec-update">
+        <div class="surface-head">
+          <h2>Methodology &amp; sensitivity comparison</h2>
+          <p class="muted" id="method-summary"></p>
+        </div>
+        <div class="two-col-prose" id="method-prose"></div>
+      </section>
+    </section>
+
+    <!-- TAB 2: FULL TRADE EXPLORER -->
+    <section id="panel-trades" class="tab-panel" hidden>
+      <div class="surface">
+        <div class="surface-head">
+          <h2>Auditable public call ledger</h2>
+          <p class="muted">Every record links directly to its original X post. Click any scored BTC or ETH row to plot its levels on the chart.</p>
+        </div>
+
+        <div class="filters-bar">
+          <input type="search" id="trade-search" placeholder="Search thesis, price, stop, target, tag, post ID, or date…" aria-label="Search trade calls">
+          <select id="filter-asset" aria-label="Filter by asset">
+            <option value="all">All assets</option>
+            <option value="BTC">BTC</option>
+            <option value="ETH">ETH</option>
+            <option value="ALT">Alts</option>
+          </select>
+          <select id="filter-dir" aria-label="Filter by direction">
+            <option value="all">Long &amp; short</option>
+            <option value="long">Long</option>
+            <option value="short">Short</option>
+          </select>
+          <select id="filter-kind" aria-label="Filter by call kind">
+            <option value="all">All kinds</option>
+            <option value="executed">Executed</option>
+            <option value="plan">Plan</option>
+            <option value="alert">Alert</option>
+          </select>
+          <select id="filter-scope" aria-label="Filter by scoring scope">
+            <option value="primary_scored">Unique campaigns (scored)</option>
+            <option value="with_stop">Unique campaigns with stop</option>
+            <option value="dec2026">Dec 4–16, 2026</option>
+            <option value="primary_all">All unique campaigns</option>
+            <option value="all">All raw records (incl. recaps)</option>
+          </select>
+          <select id="filter-sort" aria-label="Sort order">
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+            <option value="lag_desc">Largest post lag</option>
+            <option value="r_desc">Highest single-TP R</option>
+            <option value="r_asc">Lowest single-TP R</option>
+          </select>
+        </div>
+
+        <div class="table-meta" id="trade-count"></div>
+        <div class="table-wrap">
+          <table class="data-table" id="trades-table">
+            <thead>
+              <tr>
+                <th>Date (UTC)</th>
+                <th>Call</th>
+                <th class="num">Stated / plan entry</th>
+                <th class="num">Prior-close / fill</th>
+                <th class="num">Lag</th>
+                <th class="num">Stop / TP1</th>
+                <th class="num" id="th-r">Follower R</th>
+                <th class="num">Pre-res MFE / MAE</th>
+                <th>Outcome</th>
+                <th>Setup &amp; Thesis</th>
+                <th>Source</th>
+              </tr>
+            </thead>
+            <tbody id="trades-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: SETUP SCORECARD -->
+    <section id="panel-setups" class="tab-panel" hidden>
+      <div class="surface">
+        <div class="surface-head">
+          <h2>Setup tag scorecard (unique campaigns)</h2>
+          <p class="muted" id="setup-mode-note"></p>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Setup tag</th>
+                <th class="num">Scored</th>
+                <th class="num">R sample (with stop)</th>
+                <th class="num">TP1 first</th>
+                <th class="num">Stop first</th>
+                <th class="num">Avg single-TP R</th>
+                <th class="num">Median R</th>
+                <th class="num">Avg ladder R</th>
+                <th class="num">Pre-res MAE</th>
+              </tr>
+            </thead>
+            <tbody id="setup-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="analytics-grid">
+        <section class="surface">
+          <div class="surface-head">
+            <h2>By asset, direction &amp; year</h2>
+            <p class="muted">Exact matched stop samples (n=37 primary) across stated-entry and zero-lookahead follower modes.</p>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Segment</th>
+                  <th class="num">Scored</th>
+                  <th class="num">With stop</th>
+                  <th class="num">TP1 first</th>
+                  <th class="num">Avg single-TP R</th>
+                  <th class="num">Pre-res MAE</th>
+                </tr>
+              </thead>
+              <tbody id="segment-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="surface">
+          <div class="surface-head">
+            <h2>Trade shape &amp; stated outcomes</h2>
+            <p class="muted" id="shape-caption"></p>
+          </div>
+          <div id="shape-summary" class="shape-grid"></div>
+        </section>
+      </div>
+    </section>
+
+    <!-- TAB 4: MECHANICAL SWEEP & LIQUIDITY HEATMAP TESTS -->
+    <section id="panel-tests" class="tab-panel" hidden>
+      <div class="surface">
+        <div class="surface-head">
+          <h2>Agent test 1: mechanical liquidity-sweep holdout test</h2>
+          <p class="muted">792 BTC configs with at least 40 completed training trades (train exits before 2025-01-01, holdout test 2025-01-01 to 2026-12-16, fees included).</p>
+        </div>
+        <div class="mini-kpis" id="sweep-kpis"></div>
+        <div class="analytics-grid">
+          <div>
+            <h3>Train vs. holdout average R (792 configs)</h3>
+            <div id="sweep-scatter" class="svg-host"></div>
+          </div>
+          <div>
+            <h3>Proximity of unique BTC entries to prior highs/lows &amp; pivots (0.2%)</h3>
+            <div id="sweep-align"></div>
+            <h3 class="mt-20">Top training configs tested out of sample</h3>
+            <div class="table-wrap">
+              <table class="data-table compact">
+                <thead>
+                  <tr>
+                    <th>Config</th>
+                    <th class="num">Train R</th>
+                    <th class="num">Test R</th>
+                    <th class="num">Test n</th>
+                  </tr>
+                </thead>
+                <tbody id="sweep-top-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="surface">
+        <div class="surface-head">
+          <h2>Agent test 2: Hyperliquid liquidation &amp; stop heatmap check</h2>
+          <p class="muted" id="liq-subtitle"></p>
+        </div>
+        <div class="mini-kpis" id="liq-kpis"></div>
+        <div id="liq-strip" class="svg-host"></div>
+        <div class="analytics-grid">
+          <div>
+            <h3>By group</h3>
+            <div class="table-wrap">
+              <table class="data-table compact">
+                <thead>
+                  <tr>
+                    <th>Group</th>
+                    <th class="num">n</th>
+                    <th class="num">At level</th>
+                    <th class="num">Run-in</th>
+                    <th class="num">Top-20% hits</th>
+                  </tr>
+                </thead>
+                <tbody id="liq-group-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div>
+            <h3>Methodology &amp; caveats</h3>
+            <ul class="clean-list">
+              <li>Strictly completed pre-arrival hours only (k ≥ 1 hour before publication; zero post-hour lookahead), restricted to deduplicated executed BTC entries within 12% of market price.</li>
+              <li>Hyperliquid is a single venue; aggregated Binance/Bybit liquidation maps are not visible in this dataset.</li>
+              <li>Sample size is small (25 entries). Conditional outcome comparisons by cluster hit are omitted because most top-cluster entries lacked stops, making stop-out rates non-comparable.</li>
+            </ul>
+          </div>
+        </div>
+
+        <h3 class="mt-20">Scored pre-arrival entries</h3>
+        <div class="table-wrap">
+          <table class="data-table compact">
+            <thead>
+              <tr>
+                <th>Posted (UTC)</th>
+                <th>Call</th>
+                <th class="num">Entry</th>
+                <th class="num">Pre-arrival mark</th>
+                <th class="num">At level</th>
+                <th class="num">Run-in</th>
+                <th>Source</th>
+              </tr>
+            </thead>
+            <tbody id="liq-rows-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <p>Charts powered by <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">TradingView Lightweight Charts™</a> (Copyright © 2024 TradingView, Inc., Apache 2.0). Candle data from public OKX and Hyperliquid APIs.</p>
+      <p>Empirical research from public X/Twitter statements — not an exchange-verified track record, not financial advice, and no live trade execution.</p>
+    </div>
+  </footer>
+
+  <script src="./vendor/lightweight-charts.standalone.production.js"></script>
+  <script src="./app.js" type="module"></script>
+</body>
+</html>

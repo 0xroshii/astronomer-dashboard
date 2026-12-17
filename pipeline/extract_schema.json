@@ -1,0 +1,42 @@
+{
+  "type": "object",
+  "required": ["chains"],
+  "properties": {
+    "chains": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["chain_id", "chain_note", "calls"],
+        "properties": {
+          "chain_id": {"type": "string"},
+          "chain_note": {"type": "string"},
+          "calls": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["asset", "direction", "kind", "first_post_id", "first_at", "entries", "stop", "targets", "events", "outcome_stated", "setup_tags", "thesis", "timeframe", "leverage", "size_note", "confidence"],
+              "properties": {
+                "asset": {"type": "string"},
+                "direction": {"enum": ["long", "short"]},
+                "kind": {"enum": ["executed", "plan", "alert"]},
+                "first_post_id": {"type": "string"},
+                "first_at": {"type": "string"},
+                "entries": {"type": "array", "items": {"type": "object", "required": ["low", "high"], "properties": {"low": {"type": ["number", "null"]}, "high": {"type": ["number", "null"]}, "note": {"type": ["string", "null"]}}}},
+                "stop": {"type": ["number", "null"]},
+                "targets": {"type": "array", "items": {"type": "number"}},
+                "events": {"type": "array", "items": {"type": "object", "required": ["post_id", "at", "type"], "properties": {"post_id": {"type": "string"}, "at": {"type": "string"}, "type": {"enum": ["add", "partial", "stop_moved", "target_hit", "stopped", "closed", "invalidated", "update"]}, "price": {"type": ["number", "null"]}, "pct": {"type": ["number", "null"]}, "note": {"type": ["string", "null"]}}}},
+                "outcome_stated": {"enum": ["win", "loss", "breakeven", "open", "unknown"]},
+                "setup_tags": {"type": "array", "items": {"type": "string"}},
+                "thesis": {"type": "string"},
+                "timeframe": {"type": ["string", "null"]},
+                "leverage": {"type": ["number", "null"]},
+                "size_note": {"type": ["string", "null"]},
+                "confidence": {"enum": ["high", "medium", "low"]}
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
